@@ -18,6 +18,7 @@ ap.add_argument("--filters", action="store_true")
 ap.add_argument("--choices", action="store_true")
 ap.add_argument("--name")
 ap.add_argument("--folder")
+ap.add_argument("--file", help="current_file (Save: the file being saved again)")
 ap.add_argument("--parent", default="")
 ap.add_argument("--close-after", type=float)
 ap.add_argument("files", nargs="*")
@@ -48,6 +49,8 @@ if a.multiple:
     opts["multiple"] = True
 if a.directory:
     opts["directory"] = True
+if a.file:
+    opts["current_file"] = ay(a.file)
 if a.filters:
     txt = dbus.Struct(("Text files", [dbus.Struct((dbus.UInt32(0), "*.txt"), signature="us")]), signature="sa(us)")
     img = dbus.Struct(("Images", [dbus.Struct((dbus.UInt32(1), "image/*"), signature="us")]), signature="sa(us)")

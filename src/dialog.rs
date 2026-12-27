@@ -127,11 +127,18 @@ impl App {
                     None => eprintln!("wfiledialog test: no question window"),
                 }
             }
+            "pin" | "unpin" => self.dlg.set_pinned(v, k == "pin"),
+            "view" => {
+                if !self.dlg.set_view(v) {
+                    eprintln!("wfiledialog test: unknown view {v:?}");
+                }
+            }
             "print" => eprintln!(
-                "wfiledialog test: dir={:?} name={:?} question={:?}",
+                "wfiledialog test: dir={:?} name={:?} question={:?} pins={:?}",
                 self.dlg.current_dir(),
                 self.dlg.file_name_text(),
-                self.dlg.pending_question()
+                self.dlg.pending_question(),
+                self.dlg.pinned_folders()
             ),
             other => eprintln!("wfiledialog test: unknown step {other:?}"),
         }

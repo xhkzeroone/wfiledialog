@@ -106,20 +106,25 @@ impl Request {
                     .collect(),
             );
         }
-        if let Some(f) = self.current_file.as_deref().filter(|f| !f.is_empty()) {
-            let p = std::path::Path::new(f);
-            if let Some(dir) = p.parent() {
-                d = d.directory(dir);
-            }
-            if let Some(n) = p.file_name() {
-                d = d.file_name(n.to_string_lossy());
-            }
-        }
         if let Some(dir) = self.current_folder.as_deref().filter(|f| !f.is_empty()) {
             d = d.directory(dir);
         }
-        if let Some(n) = self.current_name.as_deref().filter(|n| !n.is_empty()) {
-            d = d.file_name(n);
+        let name = self.current_name.as_deref().filter(|n| !n.is_empty());
+        match self.current_file.as_deref().filter(|f| !f.is_empty()) {
+            // lưu lại một tệp đã có: đường dẫn đầy đủ = mở đúng thư mục của nó
+            Some(f) => {
+                let p = std::path::Path::new(f);
+                let full = match (name, p.parent()) {
+                    (Some(n), Some(dir)) => dir.join(n),
+                    _ => p.to_path_buf(),
+                };
+                d = d.file_name(full.to_string_lossy());
+            }
+            None => {
+                if let Some(n) = name {
+                    d = d.file_name(n);
+                }
+            }
         }
         if self.kind == Kind::SaveFiles {
             d = d.save_files(self.files.clone());
