@@ -1,4 +1,5 @@
-//! Tiến trình hộp thoại: một cửa sổ có khung hệ thống, nội dung là `w11ui::filedialog`.
+//! Tiến trình hộp thoại: một cửa sổ tự vẽ khung như các app (thanh tiêu đề chữ + nút cửa sổ, viền 1 px,
+//! kéo cạnh để đổi cỡ), nội dung là `w11ui::filedialog`.
 //! Kết quả in ra stdout (một dòng JSON) rồi thoát ngay.
 //!
 //! `WFILEDIALOG_TEST` (để thử tự động, vd. trong KWin lồng): các bước cách nhau bởi `;`
@@ -170,11 +171,14 @@ impl eframe::App for App {
         if ctx.input(|i| i.viewport().close_requested()) {
             emit(Some(&ctx), &Response { response: 1, ..Default::default() });
         }
+        let title = self.dlg.window_title();
+        w11ui::chrome::simple_title_bar(ui, "wfd_title", &title);
         egui::CentralPanel::no_frame().show(ui, |ui| {
             if let Some(o) = self.dlg.ui(ui) {
                 emit(Some(ui.ctx()), &outcome_response(o));
             }
         });
+        w11ui::chrome::window_frame(ui);
         if let Some(ti) = &mut self.ti {
             ti.update(&ctx, w11ui::textinput::take_field(&ctx), false);
         }
@@ -193,7 +197,8 @@ pub fn run(req: Request) -> ! {
             .with_app_id("wfiledialog")
             .with_inner_size(size)
             .with_min_inner_size([560.0, 380.0])
-            .with_decorations(true),
+            // own frame like the apps (title instead of tabs), 1 px border, edges resize
+            .with_decorations(false),
         ..Default::default()
     };
     let script = std::env::var("WFILEDIALOG_TEST").unwrap_or_default();
