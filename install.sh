@@ -4,6 +4,7 @@
 #   ~/.local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.wfiledialog.service
 #   ~/.local/share/xdg-desktop-portal/portals/wfiledialog.portal
 #   ~/.config/xdg-desktop-portal/kde-portals.conf              FileChooser=wfiledialog, the rest stays KDE
+#   ~/.local/share/applications/wfiledialog.desktop + icon      (hidden) so docks show its icon
 # then restarts xdg-desktop-portal so apps get the new dialog at once.
 #
 # Usage: ./install.sh [--uninstall] [--no-build] [--no-restart]
@@ -17,6 +18,9 @@ service="$data/dbus-1/services/$name.service"
 portal="$data/xdg-desktop-portal/portals/wfiledialog.portal"
 conf="$config/xdg-desktop-portal/kde-portals.conf"
 backup="$conf.wfiledialog-backup"
+desktop="$data/applications/wfiledialog.desktop"
+icon="$data/icons/hicolor/scalable/apps/wfiledialog.svg"
+icon16="$data/icons/hicolor/16x16/apps/wfiledialog.svg"
 created="# created by wfiledialog install.sh"
 added="# added by wfiledialog install.sh"
 line="org.freedesktop.impl.portal.FileChooser=wfiledialog"
@@ -30,6 +34,11 @@ for a in "$@"; do
         *) echo "usage: $0 [--uninstall] [--no-build] [--no-restart]" >&2; exit 2 ;;
     esac
 done
+
+refresh_caches() {
+    command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t "$data/icons/hicolor" 2>/dev/null || true
+    command -v update-desktop-database >/dev/null && update-desktop-database "$data/applications" 2>/dev/null || true
+}
 
 restart_portal() {
     [ "$restart" = 1 ] || return 0
@@ -50,7 +59,8 @@ if [ "$uninstall" = 1 ]; then
         grep -vxF -e "$added" -e "$line" "$conf" > "$tmp" || true
         mv -f "$tmp" "$conf"
     fi
-    rm -f "$service" "$portal" "$bin/wfiledialog"
+    rm -f "$service" "$portal" "$bin/wfiledialog" "$desktop" "$icon" "$icon16"
+    refresh_caches
     restart_portal
     echo "Uninstalled wfiledialog: file dialogs go back to KDE"
     exit 0
@@ -65,6 +75,13 @@ install -m 755 target/release/wfiledialog "$bin/wfiledialog"
 install -m 644 data/wfiledialog.portal "$portal"
 printf '[D-BUS Service]\nName=%s\nExec=%s --service\n' "$name" "$bin/wfiledialog" > "$service"
 chmod 644 "$service"
+# the dialog's window has app_id wfiledialog: docks look up this desktop file / icon by it
+mkdir -p "$(dirname "$desktop")" "$(dirname "$icon")" "$(dirname "$icon16")"
+sed "s|^Exec=wfiledialog|Exec=$bin/wfiledialog|" assets/wfiledialog.desktop > "$desktop"
+chmod 644 "$desktop"
+install -m 644 assets/wfiledialog.svg "$icon"
+install -m 644 assets/wfiledialog-16.svg "$icon16"
+refresh_caches
 
 # kde-portals.conf in ~/.config replaces the system one, so it keeps the system entries
 # (default=kde, Settings, Secret…) and only adds FileChooser=wfiledialog.

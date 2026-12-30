@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=File Dialog
+GenericName=File Dialog
+GenericName[vi]=Hộp thoại chọn tệp
+Comment=Windows 11 style Open / Save dialog for the desktop portal
+Comment[vi]=Hộp thoại Mở / Lưu kiểu Windows 11 cho desktop portal
+Exec=wfiledialog
+Icon=wfiledialog
+Terminal=false
+NoDisplay=true
+StartupWMClass=wfiledialog
